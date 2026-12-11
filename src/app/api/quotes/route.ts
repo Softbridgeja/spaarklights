@@ -1,6 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { readDatabase, writeDatabase, ProjectQuote, ConfirmationPath } from "@/lib/store";
-import { calculateSystemSizing, SelectedAppliance, ServiceType, RoofAssessmentInput, ElectricalSetupInput, SizedPackage } from "@/lib/sizing-engine";
+import {
+  calculateSystemSizing,
+  ElectricityBillInput,
+  SelectedAppliance,
+  ServiceType,
+  RoofAssessmentInput,
+  ElectricalSetupInput,
+  SizedPackage,
+} from "@/lib/sizing-engine";
 import { SSO_COOKIE_NAME, verifySessionToken } from "@/lib/sso";
 
 export async function GET(request: NextRequest) {
@@ -32,6 +40,7 @@ export async function POST(request: NextRequest) {
       advisorName?: string;
       services: ServiceType[];
       appliances: SelectedAppliance[];
+      bill?: ElectricityBillInput;
       roof: RoofAssessmentInput;
       electrical: ElectricalSetupInput;
       selectedTier: SizedPackage["tier"];
@@ -46,6 +55,7 @@ export async function POST(request: NextRequest) {
     const sizing = calculateSystemSizing({
       services: body.services?.length ? body.services : ["solar", "electrical"],
       appliances: body.appliances ?? [],
+      bill: body.bill,
       roof: body.roof,
       electrical: body.electrical,
     });

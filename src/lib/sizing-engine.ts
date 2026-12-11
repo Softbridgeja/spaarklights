@@ -89,6 +89,16 @@ export interface ExpansionPhase {
   benefit: string;
 }
 
+export interface ElectricityBillInput {
+  enabled: boolean;
+  monthlyBillJmd?: number;
+  monthlyKwh?: number;
+  billingDays?: number;
+  jmdPerKwh?: number;
+  futureGrowthPct?: number;
+  billFileName?: string;
+}
+
 export interface SizedPackage {
   tier: "starter" | "future_ready" | "full";
   label: string;
@@ -101,6 +111,7 @@ export interface SizedPackage {
   estimatedBackupHours: number;
   coveragePct: number;
   monthlySavingsJmd: number;
+  estimatedPaybackYears?: number;
   equipmentTotalJmd: number;
   electricalAndInstallJmd: number;
   totalJmd: number;
@@ -110,6 +121,9 @@ export interface SizedPackage {
 }
 
 export interface SizingResult {
+  inputMode: "appliances" | "electricity_bill";
+  derivedMonthlyKwh?: number;
+  derivedRateJmd?: number;
   currentPeakKw: number;
   futurePeakKw: number;
   currentDailyKwh: number;
@@ -574,8 +588,9 @@ export function calculateSystemSizing(params: {
   appliances: SelectedAppliance[];
   roof: RoofAssessmentInput;
   electrical: ElectricalSetupInput;
+  bill?: ElectricityBillInput;
 }): SizingResult {
-  const { services, appliances, roof, electrical } = params;
+  const { services, appliances, roof, electrical, bill } = params;
 
   const climate =
     PARISH_PROFILES.find((p) => p.parish === roof.parish) ?? PARISH_PROFILES[0];
@@ -622,10 +637,28 @@ export function calculateSystemSizing(params: {
     })
     .filter((item): item is NonNullable<typeof item> => item !== null);
 
-  const currentPeakKw = Math.max(1.8, Number((currentPeakWatts / 1000).toFixed(2)));
-  const futurePeakKw = Number(((currentPeakWatts + futurePeakWatts) / 1000).toFixed(2));
-  const currentDailyKwh = Math.max(5.5, Number((currentDailyWh / 1000).toFixed(1)));
-  const futureDailyKwh = Number(((currentDailyWh + futureDailyWh) / 1000).toFixed(1));
+  let currentPeakKw = Math.max(1.8, Number((currentPeakWatts / 1000).toFixed(2)));
+  let futurePeakKw = Number(((currentPeakWatts + futurePeakWatts) / 1000).toFixed(2));
+  let currentDailyKwh = Math.max(5.5, Number((currentDailyWh / 1000).toFixed(1)));
+  let futureDailyKwh = Number(((currentDailyWh + futureDailyWh) / 1000).toFixed(1));
+
+  const usingBill = Boolean(bill?.enabled && ((bill.monthlyBillJmd ?? 0) > 0 || (bill.monthlyKwh ?? 0) > 0));
+  const rateJmd = Math.max(25, bill?.jmdPerKwh || 58);
+  let derivedMonthlyKwh: number | undefined;
+
+  if (usingBill && bill) {
+    const billingDays = Math.max(15, Math.min(65, bill.billingDays || 30));
+    const monthlyKwh =
+      bill.monthlyKwh && bill.monthlyKwh > 0
+        ? bill.monthlyKwh
+        : (bill.monthlyBillJmd || 0) / rateJmd;
+    derivedMonthlyKwh = Math.round(monthlyKwh);
+    const growthFactor = 1 + Math.max(0, Math.min(100, bill.futureGrowthPct ?? 20)) / 100;
+    currentDailyKwh = Math.max(5.5, Number((monthlyKwh / billingDays).toFixed(1)));
+    futureDailyKwh = Number((currentDailyKwh * growthFactor).toFixed(1));
+    currentPeakKw = Math.max(2.2, Number((currentDailyKwh / 5.8).toFixed(2)));
+    futurePeakKw = Math.max(currentPeakKw, Number((futureDailyKwh / 5.4).toFixed(2)));
+  }
 
   const roofConfidencePct = Math.min(
     94,
@@ -706,15 +739,30 @@ export function calculateSystemSizing(params: {
     const solarKw = Number(((panelCount * 550) / 1000).toFixed(2));
     const hourlyAvgKw = Math.max(0.55, currentDailyKwh / 24);
     const estimatedBackupHours = Math.min(28, Math.round((batteryKwh * 0.85) / hourlyAvgKw));
-    const monthlySavingsJmd = Math.round(solarKw * effectiveSunHours * 30 * 58 * (coveragePct / 100));
+    const rawSavings = Math.round(solarKw * effectiveSunHours * 30 * rateJmd * (coveragePct / 100));
+    const monthlySavingsJmd =
+      usingBill && bill?.monthlyBillJmd && bill.monthlyBillJmd > 0
+        ? Math.min(Math.round(bill.monthlyBillJmd * (coveragePct / 100)), rawSavings)
+        : rawSavings;
+    const estimatedPaybackYears = Number(
+      (totalJmd / Math.max(1, monthlySavingsJmd * 12)).toFixed(1)
+    );
 
-    const supportedAppliances = activeDetails
-      .filter((d) => {
-        if (tier === "starter") return d.template.essential || d.watts <= 1000;
-        if (tier === "future_ready") return !d.entry.plannedForFuture || d.watts <= 2000;
-        return true;
-      })
-      .map((d) => `${d.entry.quantity}× ${d.template.name}`);
+    const supportedAppliances = usingBill
+      ? [
+          `Offsets ~${coveragePct}% of your ${derivedMonthlyKwh ?? Math.round(currentDailyKwh * 30)} kWh/mo electricity bill`,
+          `Daily target: ~${currentDailyKwh} kWh/day (${bill?.billingDays || 30}-day billing cycle)`,
+          bill?.billFileName
+            ? `Attached bill "${bill.billFileName}" queued for technician verification`
+            : "Exact breaker & peak-surge check confirmed during site visit",
+        ]
+      : activeDetails
+          .filter((d) => {
+            if (tier === "starter") return d.template.essential || d.watts <= 1000;
+            if (tier === "future_ready") return !d.entry.plannedForFuture || d.watts <= 2000;
+            return true;
+          })
+          .map((d) => `${d.entry.quantity}× ${d.template.name}`);
 
     return {
       tier,
@@ -728,6 +776,7 @@ export function calculateSystemSizing(params: {
       estimatedBackupHours,
       coveragePct,
       monthlySavingsJmd,
+      estimatedPaybackYears,
       equipmentTotalJmd,
       electricalAndInstallJmd: installCost,
       totalJmd,
@@ -838,6 +887,9 @@ export function calculateSystemSizing(params: {
   ];
 
   return {
+    inputMode: usingBill ? "electricity_bill" : "appliances",
+    derivedMonthlyKwh,
+    derivedRateJmd: rateJmd,
     currentPeakKw,
     futurePeakKw,
     currentDailyKwh,

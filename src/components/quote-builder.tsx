@@ -22,6 +22,7 @@ import {
   APPLIANCE_CATALOG,
   calculateSystemSizing,
   ElectricalSetupInput,
+  ElectricityBillInput,
   formatJmd,
   PARISH_PROFILES,
   RoofAssessmentInput,
@@ -47,6 +48,16 @@ export function QuoteBuilder({
   onSaved?: (referenceCode: string) => void;
 }) {
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
+  const [inputMode, setInputMode] = useState<"appliances" | "electricity_bill">("appliances");
+  const [bill, setBill] = useState<ElectricityBillInput>({
+    enabled: false,
+    monthlyBillJmd: 48000,
+    monthlyKwh: 0,
+    billingDays: 30,
+    jmdPerKwh: 58,
+    futureGrowthPct: 20,
+    billFileName: "",
+  });
   const [services, setServices] = useState<ServiceType[]>(["solar", "electrical", "ac"]);
   const [appliances, setAppliances] = useState<SelectedAppliance[]>(DEFAULT_APPLIANCES);
   const [roof, setRoof] = useState<RoofAssessmentInput>({
@@ -79,8 +90,15 @@ export function QuoteBuilder({
   const [savedRef, setSavedRef] = useState<string | null>(null);
 
   const sizing = useMemo(
-    () => calculateSystemSizing({ services, appliances, roof, electrical }),
-    [services, appliances, roof, electrical]
+    () =>
+      calculateSystemSizing({
+        services,
+        appliances,
+        roof,
+        electrical,
+        bill: { ...bill, enabled: inputMode === "electricity_bill" },
+      }),
+    [services, appliances, roof, electrical, bill, inputMode]
   );
 
   const activePackage =
@@ -131,6 +149,7 @@ export function QuoteBuilder({
           advisorName: assistedMode ? advisorName : undefined,
           services,
           appliances,
+          bill: { ...bill, enabled: inputMode === "electricity_bill" },
           roof,
           electrical,
           selectedTier,
@@ -226,7 +245,198 @@ export function QuoteBuilder({
               })}
             </div>
 
-            <div className="mt-6 grid gap-3">
+            <div className="mt-5 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => setInputMode("appliances")}
+                className={`rounded-full border px-4 py-2 text-sm font-semibold transition ${
+                  inputMode === "appliances"
+                    ? "border-[var(--primary-action)] bg-[var(--primary-action)] text-white"
+                    : "border-[var(--border)] bg-white text-[var(--text-muted)] hover:text-[var(--text)]"
+                }`}
+              >
+                By Appliances &amp; Usage
+              </button>
+              <button
+                type="button"
+                onClick={() => setInputMode("electricity_bill")}
+                className={`rounded-full border px-4 py-2 text-sm font-semibold transition ${
+                  inputMode === "electricity_bill"
+                    ? "border-[var(--primary-action)] bg-[var(--primary-action)] text-white"
+                    : "border-[var(--border)] bg-white text-[var(--text-muted)] hover:text-[var(--text)]"
+                }`}
+              >
+                By Electricity Bill (JPS)
+              </button>
+            </div>
+
+            {inputMode === "electricity_bill" ? (
+              <div className="mt-6 space-y-5 rounded-2xl border border-[#9bb9e8] bg-[#f4f8ff] p-5">
+                <div>
+                  <h3 className="text-base font-bold text-[var(--text)]">
+                    Size directly from your electricity bill
+                  </h3>
+                  <p className="mt-1 text-xs leading-5 text-[var(--text-muted)]">
+                    Enter your recent monthly electricity bill in JMD (or exact kWh from your JPS statement). SPAARK derives your daily energy usage and recommends Starter, Future-Ready, and Full solar systems with estimated savings and payback.
+                  </p>
+                </div>
+
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <label className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                      Monthly Electricity Bill (JMD)
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      step={1000}
+                      className="input mt-1 bg-white"
+                      value={bill.monthlyBillJmd ?? ""}
+                      onChange={(e) =>
+                        setBill((prev) => ({
+                          ...prev,
+                          monthlyBillJmd: Number(e.target.value) || 0,
+                        }))
+                      }
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                      Or Exact Monthly kWh (optional)
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      step={10}
+                      placeholder="Auto-calculated from JMD if blank"
+                      className="input mt-1 bg-white"
+                      value={bill.monthlyKwh || ""}
+                      onChange={(e) =>
+                        setBill((prev) => ({
+                          ...prev,
+                          monthlyKwh: Number(e.target.value) || 0,
+                        }))
+                      }
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                      Billing Period (Days)
+                    </label>
+                    <input
+                      type="number"
+                      min={15}
+                      max={65}
+                      className="input mt-1 bg-white"
+                      value={bill.billingDays ?? 30}
+                      onChange={(e) =>
+                        setBill((prev) => ({
+                          ...prev,
+                          billingDays: Number(e.target.value) || 30,
+                        }))
+                      }
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                      Utility Rate (JMD / kWh)
+                    </label>
+                    <input
+                      type="number"
+                      min={25}
+                      max={120}
+                      className="input mt-1 bg-white"
+                      value={bill.jmdPerKwh ?? 58}
+                      onChange={(e) =>
+                        setBill((prev) => ({
+                          ...prev,
+                          jmdPerKwh: Number(e.target.value) || 58,
+                        }))
+                      }
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between text-xs font-bold">
+                    <span className="uppercase tracking-wider text-[var(--text-muted)]">
+                      Future Expansion Buffer (new ACs, EV, family growth)
+                    </span>
+                    <span className="font-mono text-[#1e63d6]">+{bill.futureGrowthPct ?? 20}%</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0}
+                    max={60}
+                    step={5}
+                    className="mt-2 w-full accent-[var(--primary-action)]"
+                    value={bill.futureGrowthPct ?? 20}
+                    onChange={(e) =>
+                      setBill((prev) => ({
+                        ...prev,
+                        futureGrowthPct: Number(e.target.value),
+                      }))
+                    }
+                  />
+                </div>
+
+                <div>
+                  <label className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                    Attach Electricity Bill PDF / Photo (optional for technician verification)
+                  </label>
+                  <label className="mt-1 flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-[#9bb9e8] bg-white px-4 py-3 text-xs font-semibold text-[#174b9b]">
+                    <Upload size={16} className="shrink-0 text-[#1e63d6]" />
+                    <span>
+                      {bill.billFileName
+                        ? `Attached: ${bill.billFileName}`
+                        : "Upload your JPS / utility bill (PDF, JPG, PNG)"}
+                    </span>
+                    <input
+                      type="file"
+                      accept=".pdf,image/*"
+                      className="hidden"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) {
+                          setBill((prev) => ({ ...prev, billFileName: file.name }));
+                        }
+                      }}
+                    />
+                  </label>
+                </div>
+
+                <div className="grid gap-3 rounded-xl border border-[var(--border)] bg-white p-4 sm:grid-cols-3">
+                  <div>
+                    <p className="text-[11px] font-bold uppercase text-[var(--text-muted)]">
+                      Derived Monthly Usage
+                    </p>
+                    <p className="mt-1 font-mono text-lg font-bold text-[var(--text)]">
+                      {sizing.derivedMonthlyKwh ?? Math.round(sizing.currentDailyKwh * 30)} kWh/mo
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-[11px] font-bold uppercase text-[var(--text-muted)]">
+                      Daily Solar Target
+                    </p>
+                    <p className="mt-1 font-mono text-lg font-bold text-[#1e63d6]">
+                      {sizing.currentDailyKwh} kWh/day
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-[11px] font-bold uppercase text-[var(--text-muted)]">
+                      Recommended System
+                    </p>
+                    <p className="mt-1 font-mono text-sm font-bold text-[var(--text)]">
+                      {sizing.packages[1].inverterKw} kW / {sizing.packages[1].panelCount} panels
+                    </p>
+                    <p className="text-[11px] text-[var(--text-muted)]">
+                      Est. payback ~{sizing.packages[1].estimatedPaybackYears} yrs
+                    </p>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="mt-6 grid gap-3">
               {APPLIANCE_CATALOG.map((template) => {
                 const current = appliances.find((a) => a.id === template.id);
                 const qty = current?.quantity ?? 0;
@@ -346,7 +556,8 @@ export function QuoteBuilder({
                   </div>
                 );
               })}
-            </div>
+              </div>
+            )}
 
             <div className="mt-6 flex justify-end">
               <button type="button" onClick={() => setStep(2)} className="button-primary">
@@ -683,7 +894,11 @@ export function QuoteBuilder({
                     </dl>
 
                     <div className="mt-4 border-t border-[var(--border)] pt-3">
-                      <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                      <p className="text-xs font-semibold text-[#174b9b]">
+                        Est. savings: {formatJmd(pkg.monthlySavingsJmd)}/mo
+                        {pkg.estimatedPaybackYears ? ` · ~${pkg.estimatedPaybackYears} yr payback` : ""}
+                      </p>
+                      <p className="mt-2 text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
                         Phased upgrade path
                       </p>
                       {pkg.expansionPlan.map((phase) => (
