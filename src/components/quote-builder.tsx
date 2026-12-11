@@ -189,7 +189,7 @@ export function QuoteBuilder({
 
         <div className="flex flex-wrap gap-2">
           {[
-            { num: 1 as const, label: "1. Appliances & load" },
+            { num: 1 as const, label: "1. Usage or electricity bill" },
             { num: 2 as const, label: "2. Roof & weather" },
             { num: 3 as const, label: "3. Electrical panels" },
             { num: 4 as const, label: "4. Compare & book visit" },
@@ -245,29 +245,40 @@ export function QuoteBuilder({
               })}
             </div>
 
-            <div className="mt-5 flex flex-wrap gap-2">
+            <div className="mt-5 rounded-2xl border-2 border-[#f6b73c] bg-[#fff8e6] p-4">
+              <p className="text-xs font-bold uppercase tracking-wider text-[#75500a]">
+                Choose how you want SPAARK to size your system
+              </p>
+              <div className="mt-3 grid gap-3 sm:grid-cols-2">
               <button
                 type="button"
                 onClick={() => setInputMode("appliances")}
-                className={`rounded-full border px-4 py-2 text-sm font-semibold transition ${
+                className={`rounded-xl border px-4 py-3 text-left text-sm font-semibold transition ${
                   inputMode === "appliances"
                     ? "border-[var(--primary-action)] bg-[var(--primary-action)] text-white"
-                    : "border-[var(--border)] bg-white text-[var(--text-muted)] hover:text-[var(--text)]"
+                    : "border-[var(--border)] bg-white text-[var(--text)]"
                 }`}
               >
-                By Appliances &amp; Usage
+                <span className="block">List Appliances &amp; Usage</span>
+                <span className={`mt-1 block text-xs font-normal ${inputMode === "appliances" ? "text-white/80" : "text-[var(--text-muted)]"}`}>
+                  Tell us what you use and for how many hours.
+                </span>
               </button>
               <button
                 type="button"
                 onClick={() => setInputMode("electricity_bill")}
-                className={`rounded-full border px-4 py-2 text-sm font-semibold transition ${
+                className={`rounded-xl border px-4 py-3 text-left text-sm font-semibold transition ${
                   inputMode === "electricity_bill"
                     ? "border-[var(--primary-action)] bg-[var(--primary-action)] text-white"
-                    : "border-[var(--border)] bg-white text-[var(--text-muted)] hover:text-[var(--text)]"
+                    : "border-[var(--primary-action)] bg-white text-[#174b9b]"
                 }`}
               >
-                By Electricity Bill (JPS)
+                <span className="block">Use My Electricity Bill (JPS)</span>
+                <span className={`mt-1 block text-xs font-normal ${inputMode === "electricity_bill" ? "text-white/80" : "text-[var(--text-muted)]"}`}>
+                  Enter the bill amount or kWh, or upload the bill.
+                </span>
               </button>
+              </div>
             </div>
 
             {inputMode === "electricity_bill" ? (
