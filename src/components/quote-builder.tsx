@@ -86,6 +86,9 @@ export function QuoteBuilder({
   const [visitDate, setVisitDate] = useState("2026-12-15");
   const [visitWindow, setVisitWindow] = useState("09:00 AM – 11:00 AM");
   const [saving, setSaving] = useState(false);
+  const [extractingBill, setExtractingBill] = useState(false);
+  const [billExtractionMessage, setBillExtractionMessage] = useState<string | null>(null);
+  const [billExtractionError, setBillExtractionError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [savedRef, setSavedRef] = useState<string | null>(null);
 
@@ -131,6 +134,41 @@ export function QuoteBuilder({
       }
       return prev.map((item) => (item.id === id ? next : item));
     });
+  }
+
+  async function extractElectricityBill(file: File) {
+    setBill((prev) => ({ ...prev, billFileName: file.name }));
+    setExtractingBill(true);
+    setBillExtractionMessage(null);
+    setBillExtractionError(null);
+    try {
+      const formData = new FormData();
+      formData.append("bill", file);
+      const response = await fetch("/api/bills/extract", { method: "POST", body: formData });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not read this bill.");
+      const extracted = data.extracted as {
+        monthlyBillJmd?: number;
+        monthlyKwh?: number;
+        billingDays?: number;
+        jmdPerKwh?: number;
+        confidence: "high" | "medium" | "low";
+      };
+      setBill((prev) => ({
+        ...prev,
+        monthlyBillJmd: extracted.monthlyBillJmd ?? prev.monthlyBillJmd,
+        monthlyKwh: extracted.monthlyKwh ?? prev.monthlyKwh,
+        billingDays: extracted.billingDays ?? prev.billingDays,
+        jmdPerKwh: extracted.jmdPerKwh ?? prev.jmdPerKwh,
+      }));
+      setBillExtractionMessage(
+        `Bill read with ${extracted.confidence} confidence. Confirm the filled values below before continuing.`
+      );
+    } catch (err) {
+      setBillExtractionError(err instanceof Error ? err.message : "Could not read this bill.");
+    } finally {
+      setExtractingBill(false);
+    }
   }
 
   async function handleSaveAndSchedule(e: React.FormEvent) {
@@ -398,22 +436,33 @@ export function QuoteBuilder({
                   <label className="mt-1 flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-[#9bb9e8] bg-white px-4 py-3 text-xs font-semibold text-[#174b9b]">
                     <Upload size={16} className="shrink-0 text-[#1e63d6]" />
                     <span>
-                      {bill.billFileName
+                      {extractingBill
+                        ? "Reading bill and extracting usage…"
+                        : bill.billFileName
                         ? `Attached: ${bill.billFileName}`
-                        : "Upload your JPS / utility bill (PDF, JPG, PNG)"}
+                        : "Upload and read your JPS / utility bill (PDF, JPG, PNG)"}
                     </span>
                     <input
                       type="file"
                       accept=".pdf,image/*"
                       className="hidden"
+                      disabled={extractingBill}
                       onChange={(e) => {
                         const file = e.target.files?.[0];
-                        if (file) {
-                          setBill((prev) => ({ ...prev, billFileName: file.name }));
-                        }
+                        if (file) void extractElectricityBill(file);
                       }}
                     />
                   </label>
+                  {billExtractionMessage && (
+                    <p className="mt-2 text-xs font-semibold text-[#174b9b]">
+                      {billExtractionMessage}
+                    </p>
+                  )}
+                  {billExtractionError && (
+                    <p className="mt-2 text-xs font-semibold text-red-700">
+                      {billExtractionError}
+                    </p>
+                  )}
                 </div>
 
                 <div className="grid gap-3 rounded-xl border border-[var(--border)] bg-white p-4 sm:grid-cols-3">
