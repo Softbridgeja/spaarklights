@@ -1,0 +1,226 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import {
+  ArrowRight,
+  KeyRound,
+  Link2,
+  LogOut,
+  ShieldCheck,
+  UserCheck,
+} from "lucide-react";
+import { SoftbridgeIdentity, UserRole } from "@/lib/sso";
+
+interface LyfelynkEvent {
+  id: string;
+  eventType: string;
+  receivedAt: string;
+  summary: string;
+}
+
+export default function DashboardPage() {
+  const [session, setSession] = useState<SoftbridgeIdentity | null>(null);
+  const [roles, setRoles] = useState<SoftbridgeIdentity[]>([]);
+  const [events, setEvents] = useState<LyfelynkEvent[]>([]);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function loadInitial() {
+      const [ssoRes, quotesRes] = await Promise.all([
+        fetch("/api/sso/session"),
+        fetch("/api/quotes"),
+      ]);
+      const ssoData = await ssoRes.json();
+      const quotesData = await quotesRes.json();
+      if (!cancelled) {
+        setSession(ssoData.session || null);
+        setRoles(ssoData.availableRoles || []);
+        setEvents(quotesData.lyfelynkEvents || []);
+      }
+    }
+    void loadInitial();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  async function signInAs(role: UserRole) {
+    setBusy(true);
+    try {
+      const res = await fetch("/api/sso/session", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ role }),
+      });
+      const data = await res.json();
+      setSession(data.session || null);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function signOut() {
+    setBusy(true);
+    try {
+      await fetch("/api/sso/session", { method: "DELETE" });
+      setSession(null);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="app-page">
+      <div className="page-shell">
+        <span className="eyebrow">Softbridge Account SSO</span>
+        <h1 className="section-title !text-4xl sm:!text-5xl">
+          One sign-in across SPAARK, Lyfelynk &amp; Softbooks.
+        </h1>
+        <p className="mt-3 max-w-2xl text-sm leading-6 text-[var(--text-muted)]">
+          Choose a role below to test the shared Softbridge identity session, global customer ID linking, and role-specific SPAARK workspaces.
+        </p>
+
+        <div className="mt-8 grid gap-6 lg:grid-cols-[1.15fr_0.85fr]">
+          <section className="card p-6 sm:p-7">
+            <div className="flex items-center justify-between">
+              <h2 className="flex items-center gap-2 text-lg font-bold">
+                <KeyRound size={18} className="text-[#35625d]" /> Active Softbridge Identity
+              </h2>
+              {session && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={signOut}
+                  className="button-secondary !min-h-9 !px-3 text-xs"
+                >
+                  <LogOut size={14} /> Sign out
+                </button>
+              )}
+            </div>
+
+            {session ? (
+              <div className="mt-4 rounded-2xl border border-[#8fb19e] bg-[#eef5ea] p-5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="text-lg font-bold">{session.fullName}</p>
+                    <p className="text-xs text-[#36554e]">{session.email}</p>
+                  </div>
+                  <span className="rounded-full bg-[var(--primary-action)] px-3 py-1 text-xs font-bold uppercase text-white">
+                    {session.role}
+                  </span>
+                </div>
+                <p className="mt-3 text-xs">
+                  Global Customer ID:{" "}
+                  <span className="font-mono font-bold">{session.globalCustomerId}</span>
+                </p>
+                <div className="mt-3 flex flex-wrap gap-2 text-xs">
+                  <span className="rounded-full bg-white px-2.5 py-1 font-semibold">
+                    SPAARK: {session.linkedApps.spaark ? "Linked" : "Not linked"}
+                  </span>
+                  <span className="rounded-full bg-white px-2.5 py-1 font-semibold">
+                    Lyfelynk: {session.linkedApps.lyfelynk ? "Linked" : "Not linked"}
+                  </span>
+                  <span className="rounded-full bg-white px-2.5 py-1 font-semibold">
+                    Softbooks: {session.linkedApps.softbooks ? "Linked" : "Phase 2"}
+                  </span>
+                </div>
+                <p className="mt-3 font-mono text-[11px] text-[#36554e]">
+                  Scopes: {session.consentScopes.join(" ")}
+                </p>
+              </div>
+            ) : (
+              <p className="mt-4 rounded-2xl border border-dashed border-[var(--border)] p-4 text-sm text-[var(--text-muted)]">
+                Not signed in yet. Select any role below to issue a signed Softbridge SSO cookie.
+              </p>
+            )}
+
+            <h3 className="mt-6 text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
+              Switch Demo Identity
+            </h3>
+            <div className="mt-3 grid gap-2 sm:grid-cols-2">
+              {roles.map((r) => (
+                <button
+                  key={r.role}
+                  type="button"
+                  disabled={busy}
+                  onClick={() => signInAs(r.role)}
+                  className={`flex items-center justify-between rounded-xl border px-3.5 py-3 text-left text-xs transition ${
+                    session?.role === r.role
+                      ? "border-[var(--primary-action)] bg-[#f7faf2] font-bold"
+                      : "border-[var(--border)] bg-white hover:border-[#9eb1a7]"
+                  }`}
+                >
+                  <div>
+                    <p className="font-semibold text-[var(--text)]">{r.fullName}</p>
+                    <p className="font-mono text-[11px] text-[var(--text-muted)]">
+                      {r.globalCustomerId}
+                    </p>
+                  </div>
+                  <UserCheck size={16} className="shrink-0 text-[#35625d]" />
+                </button>
+              ))}
+            </div>
+          </section>
+
+          <div className="space-y-6">
+            <section className="card p-6">
+              <h2 className="text-lg font-bold">Workspaces</h2>
+              <div className="mt-4 grid gap-2.5">
+                {[
+                  { href: "/quote", title: "Self-Service Estimator", desc: "Dynamic appliance, roof & multi-panel quoting" },
+                  { href: "/customer", title: "Customer Portal", desc: "Track visits, approvals, warranties & output" },
+                  { href: "/sales", title: "Sales & Site Survey Desk", desc: "Assisted phone quotes, tech sign-off & 3-path confirm" },
+                  { href: "/purchasing", title: "Consolidated Purchasing", desc: "Roll up confirmed jobs into per-supplier POs" },
+                ].map((link) => (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    className="flex items-center justify-between rounded-xl border border-[var(--border)] bg-[#fafbf8] px-4 py-3 no-underline transition hover:border-[var(--primary-action)]"
+                  >
+                    <div>
+                      <p className="text-sm font-bold text-[var(--text)]">{link.title}</p>
+                      <p className="text-xs text-[var(--text-muted)]">{link.desc}</p>
+                    </div>
+                    <ArrowRight size={16} className="text-[#35625d]" />
+                  </Link>
+                ))}
+              </div>
+            </section>
+
+            <section className="card p-6">
+              <h2 className="flex items-center gap-2 text-base font-bold">
+                <Link2 size={17} className="text-[#35625d]" /> OIDC &amp; Lyfelynk Sync Status
+              </h2>
+              <p className="mt-2 text-xs text-[var(--text-muted)]">
+                Discovery endpoint:{" "}
+                <a
+                  href="/api/sso/openid-configuration"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="font-mono font-semibold text-[#173f3b] underline"
+                >
+                  /api/sso/openid-configuration
+                </a>
+              </p>
+              <div className="mt-4 space-y-2">
+                {events.slice(0, 4).map((evt) => (
+                  <div
+                    key={evt.id}
+                    className="rounded-xl border border-[var(--border)] bg-[#fafbf8] p-3 text-xs"
+                  >
+                    <p className="flex items-center gap-1.5 font-mono font-bold text-[#35625d]">
+                      <ShieldCheck size={13} /> {evt.eventType}
+                    </p>
+                    <p className="mt-1 text-[var(--text-muted)]">{evt.summary}</p>
+                  </div>
+                ))}
+              </div>
+            </section>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
