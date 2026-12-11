@@ -157,7 +157,7 @@ export default function PurchasingWorkspacePage() {
         </div>
 
         {banner && (
-          <div className="mt-6 rounded-2xl border border-[#8fb19e] bg-[#eef5ea] px-4 py-3 text-sm font-semibold text-[#173f3b]">
+          <div className="mt-6 rounded-2xl border border-[#9bb9e8] bg-[#edf4ff] px-4 py-3 text-sm font-semibold text-[#174b9b]">
             {banner}
           </div>
         )}
@@ -190,7 +190,7 @@ export default function PurchasingWorkspacePage() {
                       key={quote.id}
                       className={`flex cursor-pointer items-start gap-3 rounded-2xl border p-4 transition ${
                         checked
-                          ? "border-[var(--primary-action)] bg-[#f7faf2]"
+                          ? "border-[var(--primary-action)] bg-[#f0f6ff]"
                           : "border-[var(--border)] bg-white"
                       }`}
                     >
@@ -201,7 +201,7 @@ export default function PurchasingWorkspacePage() {
                         onChange={() => toggleProject(quote.id)}
                       />
                       <div className="min-w-0 text-xs">
-                        <p className="font-mono font-bold text-[#35625d]">{quote.referenceCode}</p>
+                        <p className="font-mono font-bold text-[#1e63d6]">{quote.referenceCode}</p>
                         <p className="mt-0.5 text-sm font-bold text-[var(--text)]">
                           {quote.customerName}
                         </p>
@@ -209,7 +209,7 @@ export default function PurchasingWorkspacePage() {
                           {quote.selectedPackage.inverterKw} kW • {quote.selectedPackage.panelCount} panels •{" "}
                           {quote.selectedPackage.batteryKwh} kWh
                         </p>
-                        <p className="mt-1 font-semibold text-[#2d524c]">
+                        <p className="mt-1 font-semibold text-[#174b9b]">
                           {quote.confirmationPath === "deposit_paid"
                             ? "Deposit Paid"
                             : quote.confirmationPath === "customer_po_credit"
@@ -286,7 +286,7 @@ export default function PurchasingWorkspacePage() {
                             <span
                               className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-bold ${
                                 line.fulfillment === "stock"
-                                  ? "bg-[#e8efda] text-[#173f3b]"
+                                  ? "bg-[#e7f0ff] text-[#174b9b]"
                                   : "bg-amber-100 text-amber-900"
                               }`}
                             >
@@ -357,14 +357,14 @@ export default function PurchasingWorkspacePage() {
             {purchaseOrders.length > 0 && (
               <section className="card p-6">
                 <h2 className="flex items-center gap-2 text-lg font-bold">
-                  <PackageCheck size={19} className="text-[#35625d]" /> Generated Supplier Purchase Orders
+                  <PackageCheck size={19} className="text-[#1e63d6]" /> Generated Supplier Purchase Orders
                 </h2>
                 <div className="mt-4 grid gap-4 md:grid-cols-2">
                   {purchaseOrders.map((po) => (
-                    <article key={po.id} className="rounded-2xl border border-[var(--border)] bg-[#fafbf8] p-4">
+                    <article key={po.id} className="rounded-2xl border border-[var(--border)] bg-[#f8f9fc] p-4">
                       <div className="flex items-start justify-between gap-2">
                         <div>
-                          <p className="font-mono text-xs font-bold text-[#35625d]">{po.poNumber}</p>
+                          <p className="font-mono text-xs font-bold text-[#1e63d6]">{po.poNumber}</p>
                           <h3 className="text-base font-bold">{po.supplierName}</h3>
                         </div>
                         <p className="font-mono text-base font-bold">{formatJmd(po.totalCostJmd)}</p>
@@ -406,7 +406,7 @@ export default function PurchasingWorkspacePage() {
                   {item.offers.map((offer) => (
                     <div
                       key={offer.supplierId}
-                      className="flex items-center justify-between rounded-xl border border-[var(--border)] bg-[#fafbf8] px-3 py-2 text-xs"
+                      className="flex items-center justify-between rounded-xl border border-[var(--border)] bg-[#f8f9fc] px-3 py-2 text-xs"
                     >
                       <div>
                         <p className="font-semibold">{offer.supplierName}</p>

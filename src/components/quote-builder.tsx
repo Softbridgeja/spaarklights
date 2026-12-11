@@ -155,7 +155,7 @@ export function QuoteBuilder({
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_350px] lg:items-start">
       <div className="space-y-6">
         {assistedMode && (
-          <div className="rounded-2xl border border-[#b8cfbf] bg-[#e9f1e4] p-4 text-sm text-[#173f3b]">
+          <div className="rounded-2xl border border-[#a9c0e5] bg-[#edf4ff] p-4 text-sm text-[#174b9b]">
             <div className="flex items-start gap-3">
               <Info size={18} className="mt-0.5 shrink-0" />
               <div>
@@ -215,7 +215,7 @@ export function QuoteBuilder({
                     onClick={() => toggleService(svc.id)}
                     className={`rounded-full border px-4 py-2 text-sm font-semibold transition ${
                       active
-                        ? "border-[var(--primary-action)] bg-[#e8efda] text-[#173f3b]"
+                        ? "border-[var(--primary-action)] bg-[#e7f0ff] text-[#174b9b]"
                         : "border-[var(--border)] bg-white text-[var(--text-muted)]"
                     }`}
                   >
@@ -245,7 +245,7 @@ export function QuoteBuilder({
                             {current?.customWatts || template.defaultWatts} W typical
                           </span>
                           {template.essential && (
-                            <span className="rounded-full bg-[#e8efda] px-2.5 py-0.5 text-xs font-semibold text-[#2d524c]">
+                            <span className="rounded-full bg-[#fff0c7] px-2.5 py-0.5 text-xs font-semibold text-[#75500a]">
                               Essential
                             </span>
                           )}
@@ -329,7 +329,7 @@ export function QuoteBuilder({
                             className="w-20 rounded-lg border border-[var(--border)] bg-white px-2 py-1 font-mono text-[var(--text)]"
                           />
                         </label>
-                        <label className="inline-flex cursor-pointer items-center gap-2 font-semibold text-[#2d524c]">
+                        <label className="inline-flex cursor-pointer items-center gap-2 font-semibold text-[#174b9b]">
                           <input
                             type="checkbox"
                             checked={Boolean(current.plannedForFuture)}
@@ -358,7 +358,7 @@ export function QuoteBuilder({
 
         {step === 2 && (
           <div className="card p-6 sm:p-8">
-            <div className="flex items-center gap-2 text-[#35625d]">
+            <div className="flex items-center gap-2 text-[#1e63d6]">
               <CloudSun size={20} />
               <span className="text-xs font-bold uppercase tracking-wider">Site & climate conditions</span>
             </div>
@@ -451,7 +451,7 @@ export function QuoteBuilder({
               <label className="grid gap-1.5 text-sm font-medium">
                 Roof photo (optional, raises confidence)
                 <div className="flex items-center gap-2 rounded-xl border border-dashed border-[var(--border)] bg-[#f9faf6] px-3 py-2.5">
-                  <Upload size={16} className="shrink-0 text-[#35625d]" />
+                  <Upload size={16} className="shrink-0 text-[#1e63d6]" />
                   <input
                     type="file"
                     accept="image/*"
@@ -486,7 +486,7 @@ export function QuoteBuilder({
 
         {step === 3 && (
           <div className="card p-6 sm:p-8">
-            <div className="flex items-center gap-2 text-[#35625d]">
+            <div className="flex items-center gap-2 text-[#1e63d6]">
               <HousePlug size={20} />
               <span className="text-xs font-bold uppercase tracking-wider">Electrical & multi-unit layout</span>
             </div>
@@ -641,8 +641,8 @@ export function QuoteBuilder({
                     onClick={() => setSelectedTier(pkg.tier)}
                     className={`card cursor-pointer p-5 transition ${
                       chosen
-                        ? "border-2 border-[var(--primary-action)] bg-[#f7faf2] shadow-md"
-                        : "hover:border-[#9eb1a7]"
+                        ? "border-2 border-[var(--primary-action)] bg-[#f0f6ff] shadow-md"
+                        : "hover:border-[#9bb9e8]"
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
@@ -690,7 +690,7 @@ export function QuoteBuilder({
                         <div key={phase.phase} className="mt-1.5 text-xs">
                           <span className="font-semibold">{phase.phase}:</span> {phase.addition}
                           {phase.estimatedCostJmd > 0 && (
-                            <span className="ml-1 font-mono text-[#35625d]">
+                            <span className="ml-1 font-mono text-[#1e63d6]">
                               ({formatJmd(phase.estimatedCostJmd)})
                             </span>
                           )}
@@ -703,7 +703,7 @@ export function QuoteBuilder({
             </div>
 
             {savedRef ? (
-              <div className="card border-[#84a99b] bg-[#eef5ea] p-6">
+              <div className="card border-[#9bb9e8] bg-[#edf4ff] p-6">
                 <div className="flex items-start gap-3">
                   <CalendarCheck2 size={24} className="mt-0.5 text-[var(--primary-action)]" />
                   <div>
@@ -884,7 +884,7 @@ export function QuoteBuilder({
                 <span className="font-mono text-xl font-bold">
                   {formatJmd(sliderPackage.totalJmd)}
                 </span>
-                <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#35625d]">
+                <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#1e63d6]">
                   <BatteryCharging size={14} /> ~{sliderPackage.estimatedBackupHours}h backup
                 </span>
               </div>

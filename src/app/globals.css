@@ -1,15 +1,15 @@
 @import "tailwindcss";
 
 :root {
-  --bg: #f4f5ef;
+  --bg: #f8f6f1;
   --surface: #ffffff;
-  --surface-strong: #101d20;
-  --text: #132326;
-  --text-muted: #637075;
-  --border: #d9ddd5;
-  --accent: #c8ef3b;
-  --accent-fg: #101d20;
-  --primary-action: #173f3b;
+  --surface-strong: #0b1f3a;
+  --text: #10213a;
+  --text-muted: #647188;
+  --border: #d8dee8;
+  --accent: #f6b73c;
+  --accent-fg: #0b1f3a;
+  --primary-action: #1e63d6;
   --primary-action-fg: #ffffff;
   --warning: #f5b942;
   --radius: 1.25rem;
@@ -65,7 +65,7 @@ a {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  color: #35625d;
+  color: #1e63d6;
   font-size: 0.78rem;
   font-weight: 750;
   letter-spacing: 0.13em;

@@ -19,11 +19,24 @@ interface LyfelynkEvent {
   summary: string;
 }
 
+interface TeamAccountSummary {
+  id: string;
+  globalUserId: string;
+  fullName: string;
+  email: string;
+  role: string;
+  status: "active" | "invited" | "deactivated";
+  emailVerified: boolean;
+  mailboxStatus: string;
+}
+
 export default function DashboardPage() {
   const [session, setSession] = useState<SoftbridgeIdentity | null>(null);
   const [roles, setRoles] = useState<SoftbridgeIdentity[]>([]);
+  const [teamAccounts, setTeamAccounts] = useState<TeamAccountSummary[]>([]);
   const [events, setEvents] = useState<LyfelynkEvent[]>([]);
   const [busy, setBusy] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -37,6 +50,7 @@ export default function DashboardPage() {
       if (!cancelled) {
         setSession(ssoData.session || null);
         setRoles(ssoData.availableRoles || []);
+        setTeamAccounts(ssoData.teamAccounts || []);
         setEvents(quotesData.lyfelynkEvents || []);
       }
     }
@@ -46,15 +60,20 @@ export default function DashboardPage() {
     };
   }, []);
 
-  async function signInAs(role: UserRole) {
+  async function signInAs(payload: { role?: UserRole; memberId?: string }) {
     setBusy(true);
+    setAuthError(null);
     try {
       const res = await fetch("/api/sso/session", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ role }),
+        body: JSON.stringify(payload),
       });
       const data = await res.json();
+      if (!res.ok) {
+        setAuthError(data.error || "Sign-in blocked.");
+        return;
+      }
       setSession(data.session || null);
     } finally {
       setBusy(false);
@@ -86,7 +105,7 @@ export default function DashboardPage() {
           <section className="card p-6 sm:p-7">
             <div className="flex items-center justify-between">
               <h2 className="flex items-center gap-2 text-lg font-bold">
-                <KeyRound size={18} className="text-[#35625d]" /> Active Softbridge Identity
+                <KeyRound size={18} className="text-[#1e63d6]" /> Active Softbridge Identity
               </h2>
               {session && (
                 <button
@@ -101,11 +120,11 @@ export default function DashboardPage() {
             </div>
 
             {session ? (
-              <div className="mt-4 rounded-2xl border border-[#8fb19e] bg-[#eef5ea] p-5">
+              <div className="mt-4 rounded-2xl border border-[#9bb9e8] bg-[#edf4ff] p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <p className="text-lg font-bold">{session.fullName}</p>
-                    <p className="text-xs text-[#36554e]">{session.email}</p>
+                    <p className="text-xs text-[#2b4a78]">{session.email}</p>
                   </div>
                   <span className="rounded-full bg-[var(--primary-action)] px-3 py-1 text-xs font-bold uppercase text-white">
                     {session.role}
@@ -113,7 +132,10 @@ export default function DashboardPage() {
                 </div>
                 <p className="mt-3 text-xs">
                   Global Customer ID:{" "}
-                  <span className="font-mono font-bold">{session.globalCustomerId}</span>
+                  <span className="font-mono font-bold">{session.globalCustomerId}</span> ·{" "}
+                  <span className="font-semibold">
+                    {session.emailVerified ? "Email Verified" : "Verification Pending"}
+                  </span>
                 </p>
                 <div className="mt-3 flex flex-wrap gap-2 text-xs">
                   <span className="rounded-full bg-white px-2.5 py-1 font-semibold">
@@ -126,7 +148,7 @@ export default function DashboardPage() {
                     Softbooks: {session.linkedApps.softbooks ? "Linked" : "Phase 2"}
                   </span>
                 </div>
-                <p className="mt-3 font-mono text-[11px] text-[#36554e]">
+                <p className="mt-3 font-mono text-[11px] text-[#2b4a78]">
                   Scopes: {session.consentScopes.join(" ")}
                 </p>
               </div>
@@ -136,8 +158,44 @@ export default function DashboardPage() {
               </p>
             )}
 
+            {authError && (
+              <p className="mt-4 rounded-xl border border-[#e4b4b4] bg-[#fdecec] px-3.5 py-2.5 text-xs font-semibold text-[#9e2626]">
+                {authError}
+              </p>
+            )}
+
             <h3 className="mt-6 text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
-              Switch Demo Identity
+              SPAARK Team Accounts (Managed in Admin Portal)
+            </h3>
+            <div className="mt-3 grid gap-2 sm:grid-cols-2">
+              {teamAccounts.map((acct) => (
+                <button
+                  key={acct.id}
+                  type="button"
+                  disabled={busy}
+                  onClick={() => signInAs({ memberId: acct.id })}
+                  className={`flex items-center justify-between rounded-xl border px-3.5 py-3 text-left text-xs transition ${
+                    session?.globalCustomerId === acct.globalUserId
+                      ? "border-[var(--primary-action)] bg-[#f0f6ff] font-bold"
+                      : "border-[var(--border)] bg-white hover:border-[#9bb9e8]"
+                  }`}
+                >
+                  <div>
+                    <p className="font-semibold text-[var(--text)]">
+                      {acct.fullName}{" "}
+                      {acct.status === "deactivated" && (
+                        <span className="ml-1 text-[10px] uppercase text-[#a32020]">(Revoked)</span>
+                      )}
+                    </p>
+                    <p className="font-mono text-[11px] text-[var(--text-muted)]">{acct.email}</p>
+                  </div>
+                  <UserCheck size={16} className="shrink-0 text-[#1e63d6]" />
+                </button>
+              ))}
+            </div>
+
+            <h3 className="mt-6 text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
+              Switch Demo Role
             </h3>
             <div className="mt-3 grid gap-2 sm:grid-cols-2">
               {roles.map((r) => (
@@ -145,11 +203,11 @@ export default function DashboardPage() {
                   key={r.role}
                   type="button"
                   disabled={busy}
-                  onClick={() => signInAs(r.role)}
+                  onClick={() => signInAs({ role: r.role })}
                   className={`flex items-center justify-between rounded-xl border px-3.5 py-3 text-left text-xs transition ${
                     session?.role === r.role
-                      ? "border-[var(--primary-action)] bg-[#f7faf2] font-bold"
-                      : "border-[var(--border)] bg-white hover:border-[#9eb1a7]"
+                      ? "border-[var(--primary-action)] bg-[#f0f6ff] font-bold"
+                      : "border-[var(--border)] bg-white hover:border-[#9bb9e8]"
                   }`}
                 >
                   <div>
@@ -158,7 +216,7 @@ export default function DashboardPage() {
                       {r.globalCustomerId}
                     </p>
                   </div>
-                  <UserCheck size={16} className="shrink-0 text-[#35625d]" />
+                  <UserCheck size={16} className="shrink-0 text-[#1e63d6]" />
                 </button>
               ))}
             </div>
@@ -173,17 +231,19 @@ export default function DashboardPage() {
                   { href: "/customer", title: "Customer Portal", desc: "Track visits, approvals, warranties & output" },
                   { href: "/sales", title: "Sales & Site Survey Desk", desc: "Assisted phone quotes, tech sign-off & 3-path confirm" },
                   { href: "/purchasing", title: "Consolidated Purchasing", desc: "Roll up confirmed jobs into per-supplier POs" },
+                  { href: "/inbox", title: "Built-In Staff Inbox", desc: "Receive, assign & reply to customer emails linked to quotes" },
+                  { href: "/admin", title: "Admin Portal & Permissions", desc: "Provision @spaarklights.com staff mailboxes, roles & audit log" },
                 ].map((link) => (
                   <Link
                     key={link.href}
                     href={link.href}
-                    className="flex items-center justify-between rounded-xl border border-[var(--border)] bg-[#fafbf8] px-4 py-3 no-underline transition hover:border-[var(--primary-action)]"
+                    className="flex items-center justify-between rounded-xl border border-[var(--border)] bg-[#f8f9fc] px-4 py-3 no-underline transition hover:border-[var(--primary-action)]"
                   >
                     <div>
                       <p className="text-sm font-bold text-[var(--text)]">{link.title}</p>
                       <p className="text-xs text-[var(--text-muted)]">{link.desc}</p>
                     </div>
-                    <ArrowRight size={16} className="text-[#35625d]" />
+                    <ArrowRight size={16} className="text-[#1e63d6]" />
                   </Link>
                 ))}
               </div>
@@ -191,7 +251,7 @@ export default function DashboardPage() {
 
             <section className="card p-6">
               <h2 className="flex items-center gap-2 text-base font-bold">
-                <Link2 size={17} className="text-[#35625d]" /> OIDC &amp; Lyfelynk Sync Status
+                <Link2 size={17} className="text-[#1e63d6]" /> OIDC &amp; Lyfelynk Sync Status
               </h2>
               <p className="mt-2 text-xs text-[var(--text-muted)]">
                 Discovery endpoint:{" "}
@@ -199,7 +259,7 @@ export default function DashboardPage() {
                   href="/api/sso/openid-configuration"
                   target="_blank"
                   rel="noreferrer"
-                  className="font-mono font-semibold text-[#173f3b] underline"
+                  className="font-mono font-semibold text-[#1e63d6] underline"
                 >
                   /api/sso/openid-configuration
                 </a>
@@ -208,9 +268,9 @@ export default function DashboardPage() {
                 {events.slice(0, 4).map((evt) => (
                   <div
                     key={evt.id}
-                    className="rounded-xl border border-[var(--border)] bg-[#fafbf8] p-3 text-xs"
+                    className="rounded-xl border border-[var(--border)] bg-[#f8f9fc] p-3 text-xs"
                   >
-                    <p className="flex items-center gap-1.5 font-mono font-bold text-[#35625d]">
+                    <p className="flex items-center gap-1.5 font-mono font-bold text-[#1e63d6]">
                       <ShieldCheck size={13} /> {evt.eventType}
                     </p>
                     <p className="mt-1 text-[var(--text-muted)]">{evt.summary}</p>

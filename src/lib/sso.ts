@@ -1,12 +1,20 @@
 import crypto from "crypto";
 
-export type UserRole = "customer" | "sales" | "technician" | "purchasing" | "supplier";
+export type UserRole =
+  | "admin"
+  | "customer"
+  | "sales"
+  | "technician"
+  | "purchasing"
+  | "supplier";
 
 export interface SoftbridgeIdentity {
   globalCustomerId: string;
   email: string;
   fullName: string;
   role: UserRole;
+  emailVerified: boolean;
+  accountStatus: "active" | "invited" | "deactivated";
   linkedApps: {
     spaark: boolean;
     lyfelynk: boolean;
@@ -27,40 +35,68 @@ export interface AuthCodeRecord {
 }
 
 const DEMO_USERS: Record<UserRole, SoftbridgeIdentity> = {
+  admin: {
+    globalCustomerId: "sb_usr_01J9M4K8ADMIN1",
+    email: "amunsie@spaarklights.com",
+    fullName: "Andre Munsie (SPAARK Admin)",
+    role: "admin",
+    emailVerified: true,
+    accountStatus: "active",
+    linkedApps: { spaark: true, lyfelynk: true, softbooks: true },
+    consentScopes: [
+      "openid",
+      "profile",
+      "email",
+      "spaark:admin",
+      "spaark:inbox",
+      "spaark:sales",
+      "spaark:purchasing",
+      "lyfelynk:provider",
+    ],
+    issuedAt: new Date().toISOString(),
+  },
   customer: {
     globalCustomerId: "sb_usr_01J9M4K8C2R7A1",
     email: "marcia.campbell@example.com",
     fullName: "Marcia Campbell",
     role: "customer",
+    emailVerified: true,
+    accountStatus: "active",
     linkedApps: { spaark: true, lyfelynk: true, softbooks: false },
     consentScopes: ["openid", "profile", "email", "spaark:quotes", "lyfelynk:schedule"],
     issuedAt: new Date().toISOString(),
   },
   sales: {
     globalCustomerId: "sb_usr_01J9M4K8STAFF1",
-    email: "advisor@spaarklights.com",
-    fullName: "Devon Grant (Sales Advisor)",
+    email: "venece@spaarklights.com",
+    fullName: "Venece (Sales Advisor)",
     role: "sales",
-    linkedApps: { spaark: true, lyfelynk: true, softbooks: true },
-    consentScopes: ["openid", "profile", "email", "spaark:sales", "lyfelynk:provider"],
+    emailVerified: true,
+    accountStatus: "active",
+    linkedApps: { spaark: true, lyfelynk: true, softbooks: false },
+    consentScopes: ["openid", "profile", "email", "spaark:sales", "spaark:inbox", "lyfelynk:provider"],
     issuedAt: new Date().toISOString(),
   },
   technician: {
     globalCustomerId: "sb_usr_01J9M4K8TECH01",
-    email: "field.tech@spaarklights.com",
+    email: "andre.reid@spaarklights.com",
     fullName: "Andre Reid (Lead Electrician)",
     role: "technician",
+    emailVerified: true,
+    accountStatus: "active",
     linkedApps: { spaark: true, lyfelynk: true, softbooks: false },
-    consentScopes: ["openid", "profile", "email", "spaark:survey", "lyfelynk:schedule"],
+    consentScopes: ["openid", "profile", "email", "spaark:survey", "spaark:inbox", "lyfelynk:schedule"],
     issuedAt: new Date().toISOString(),
   },
   purchasing: {
     globalCustomerId: "sb_usr_01J9M4K8PROC01",
-    email: "procurement@spaarklights.com",
+    email: "monische@spaarklights.com",
     fullName: "Monische Clacken (Purchasing)",
     role: "purchasing",
+    emailVerified: true,
+    accountStatus: "active",
     linkedApps: { spaark: true, lyfelynk: true, softbooks: true },
-    consentScopes: ["openid", "profile", "email", "spaark:purchasing", "softbooks:sync"],
+    consentScopes: ["openid", "profile", "email", "spaark:purchasing", "spaark:inbox", "softbooks:sync"],
     issuedAt: new Date().toISOString(),
   },
   supplier: {
@@ -68,6 +104,8 @@ const DEMO_USERS: Record<UserRole, SoftbridgeIdentity> = {
     email: "orders@solariscaribbean.com",
     fullName: "Solaris Caribbean Distributors",
     role: "supplier",
+    emailVerified: true,
+    accountStatus: "active",
     linkedApps: { spaark: true, lyfelynk: false, softbooks: false },
     consentScopes: ["openid", "profile", "email", "spaark:supplier"],
     issuedAt: new Date().toISOString(),

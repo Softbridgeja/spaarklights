@@ -11,13 +11,15 @@ const nav = [
   { href: "/customer", label: "Customer portal" },
   { href: "/sales", label: "Sales & surveys" },
   { href: "/purchasing", label: "Purchasing" },
+  { href: "/inbox", label: "Inbox" },
+  { href: "/admin", label: "Admin" },
 ];
 
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-50 border-b border-black/5 bg-[color:rgb(244_245_239/0.94)] backdrop-blur-xl">
+    <header className="sticky top-0 z-50 border-b border-black/5 bg-[color:rgb(248_246_241/0.94)] backdrop-blur-xl">
       <div className="page-shell flex h-[72px] items-center justify-between">
         <Link href="/" className="shrink-0 no-underline">
           <BrandMark />

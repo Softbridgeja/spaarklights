@@ -149,7 +149,7 @@ export default function Home() {
                   <p className="text-xs font-bold uppercase tracking-wide text-[#3c5422]">
                     Smart advice
                   </p>
-                  <p className="mt-0.5 text-sm font-bold text-[#101d20]">Ready to expand later</p>
+                  <p className="mt-0.5 text-sm font-bold text-[#0b1f3a]">Ready to expand later</p>
                 </div>
               </div>
             </div>
@@ -170,7 +170,7 @@ export default function Home() {
             {solutions.map((solution, index) => (
               <article
                 key={solution.title}
-                className={`card min-h-[340px] p-7 sm:p-8 ${index === 1 ? "bg-[#e8efda]" : ""}`}
+                className={`card min-h-[340px] p-7 sm:p-8 ${index === 1 ? "bg-[#fff4db]" : ""}`}
               >
                 <div className="grid size-12 place-items-center rounded-full bg-[var(--surface-strong)] text-[var(--accent)]">
                   <solution.icon size={23} strokeWidth={1.8} />
@@ -255,13 +255,13 @@ export default function Home() {
       <section className="pb-20 sm:pb-28">
         <div className="page-shell">
           <div className="relative overflow-hidden rounded-[2rem] bg-[var(--accent)] px-6 py-14 sm:px-12 sm:py-16 lg:px-16">
-            <div className="absolute right-[-3rem] top-[-6rem] size-64 rounded-full border-[45px] border-[#173f3b]/10" />
+            <div className="absolute right-[-3rem] top-[-6rem] size-64 rounded-full border-[45px] border-[#1e63d6]/10" />
             <div className="relative z-10 grid gap-8 lg:grid-cols-[1fr_auto] lg:items-end">
               <div>
                 <p className="text-sm font-bold uppercase tracking-[0.14em] text-[#47612f]">
                   Start with a clear answer
                 </p>
-                <h2 className="mt-3 max-w-3xl text-[clamp(2.4rem,6vw,5rem)] font-semibold leading-[0.94] tracking-[-0.065em] text-[#101d20]">
+                <h2 className="mt-3 max-w-3xl text-[clamp(2.4rem,6vw,5rem)] font-semibold leading-[0.94] tracking-[-0.065em] text-[#0b1f3a]">
                   What can your ideal system power?
                 </h2>
                 <div className="mt-7 flex flex-wrap gap-4 text-sm font-semibold text-[#334628]">

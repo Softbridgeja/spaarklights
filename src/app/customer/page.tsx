@@ -125,7 +125,7 @@ function CustomerPortalContent() {
               <section className="card p-6 sm:p-7">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div>
-                    <span className="font-mono text-xs font-bold text-[#35625d]">
+                    <span className="font-mono text-xs font-bold text-[#1e63d6]">
                       {active.referenceCode}
                     </span>
                     <h2 className="mt-1 text-2xl font-bold">{active.selectedPackage.label}</h2>
@@ -153,8 +153,8 @@ function CustomerPortalContent() {
                         key={step.key}
                         className={`rounded-2xl border p-3 text-xs ${
                           done
-                            ? "border-[#8fb19e] bg-[#eef5ea] font-semibold text-[#173f3b]"
-                            : "border-[var(--border)] bg-[#fafbf8] text-[var(--text-muted)]"
+                            ? "border-[#9bb9e8] bg-[#edf4ff] font-semibold text-[#174b9b]"
+                            : "border-[var(--border)] bg-[#f8f9fc] text-[var(--text-muted)]"
                         }`}
                       >
                         <div className="flex items-center gap-1.5">
@@ -194,7 +194,7 @@ function CustomerPortalContent() {
 
               <section className="card p-6">
                 <h3 className="flex items-center gap-2 text-lg font-bold">
-                  <FileCheck2 size={19} className="text-[#35625d]" /> Equipment &amp; Material Breakdown
+                  <FileCheck2 size={19} className="text-[#1e63d6]" /> Equipment &amp; Material Breakdown
                 </h3>
                 <div className="mt-4 overflow-x-auto">
                   <table className="w-full text-left text-sm">
@@ -228,7 +228,7 @@ function CustomerPortalContent() {
             <div className="space-y-6">
               <section className="card p-6">
                 <h3 className="flex items-center gap-2 text-base font-bold">
-                  <CalendarCheck2 size={18} className="text-[#35625d]" /> Site Visit &amp; Lyfelynk Sync
+                  <CalendarCheck2 size={18} className="text-[#1e63d6]" /> Site Visit &amp; Lyfelynk Sync
                 </h3>
                 <p className="mt-3 text-sm">
                   <strong>Date:</strong> {active.siteSurvey.scheduledDate || "Not scheduled yet"}
@@ -249,7 +249,7 @@ function CustomerPortalContent() {
 
               <section className="card p-6">
                 <h3 className="flex items-center gap-2 text-base font-bold">
-                  <Activity size={18} className="text-[#35625d]" /> Predicted vs. Actual Output
+                  <Activity size={18} className="text-[#1e63d6]" /> Predicted vs. Actual Output
                 </h3>
                 <div className="mt-4 grid grid-cols-2 gap-3">
                   <div className="rounded-xl bg-[#f5f7f2] p-3">
@@ -275,7 +275,7 @@ function CustomerPortalContent() {
 
               <section className="card p-6">
                 <h3 className="flex items-center gap-2 text-base font-bold">
-                  <ShieldCheck size={18} className="text-[#35625d]" /> Warranty &amp; Expansion
+                  <ShieldCheck size={18} className="text-[#1e63d6]" /> Warranty &amp; Expansion
                 </h3>
                 <p className="mt-2 text-xs leading-5 text-[var(--text-muted)]">
                   {active.warrantyStatus}

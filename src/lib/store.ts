@@ -81,6 +81,77 @@ export interface ConsolidatedPurchaseOrder {
   lines: ConsolidatedPoLine[];
 }
 
+export type TeamRole =
+  | "admin"
+  | "sales"
+  | "technician"
+  | "purchasing"
+  | "supplier_manager";
+
+export interface TeamPermissions {
+  canAccessInbox: boolean;
+  canViewAllCustomerEmails: boolean;
+  canManageQuotes: boolean;
+  canVerifySiteSurveys: boolean;
+  canConfirmProjects: boolean;
+  canConsolidatePurchasing: boolean;
+  canManageTeam: boolean;
+}
+
+export interface TeamMember {
+  id: string;
+  globalUserId: string;
+  fullName: string;
+  email: string;
+  role: TeamRole;
+  status: "active" | "invited" | "deactivated";
+  emailVerified: boolean;
+  mailboxStatus: "active_orangehost" | "pending_orangehost_provision" | "revoked";
+  mailboxQuotaMb: number;
+  permissions: TeamPermissions;
+  linkedApps: {
+    spaark: boolean;
+    lyfelynk: boolean;
+    softbooks: boolean;
+  };
+  createdAt: string;
+  lastUpdatedAt: string;
+}
+
+export interface EmailMessage {
+  id: string;
+  direction: "inbound" | "outbound" | "internal_note";
+  fromName: string;
+  fromEmail: string;
+  toEmail: string;
+  body: string;
+  sentAt: string;
+  sentByMemberId?: string;
+  deliveryStatus: "received" | "sent_logged" | "queued_smtp";
+}
+
+export interface EmailThread {
+  id: string;
+  subject: string;
+  customerName: string;
+  customerEmail: string;
+  linkedQuoteRef?: string;
+  assignedMemberId?: string;
+  assignedMemberEmail?: string;
+  status: "open" | "waiting_customer" | "resolved";
+  updatedAt: string;
+  messages: EmailMessage[];
+}
+
+export interface AuditEvent {
+  id: string;
+  timestamp: string;
+  actorEmail: string;
+  action: string;
+  target: string;
+  detail: string;
+}
+
 export interface SpaarkDatabase {
   quotes: ProjectQuote[];
   purchaseOrders: ConsolidatedPurchaseOrder[];
@@ -90,6 +161,64 @@ export interface SpaarkDatabase {
     receivedAt: string;
     summary: string;
   }[];
+  teamMembers: TeamMember[];
+  emailThreads: EmailThread[];
+  auditLog: AuditEvent[];
+}
+
+export function getDefaultPermissionsForRole(role: TeamRole): TeamPermissions {
+  switch (role) {
+    case "admin":
+      return {
+        canAccessInbox: true,
+        canViewAllCustomerEmails: true,
+        canManageQuotes: true,
+        canVerifySiteSurveys: true,
+        canConfirmProjects: true,
+        canConsolidatePurchasing: true,
+        canManageTeam: true,
+      };
+    case "sales":
+      return {
+        canAccessInbox: true,
+        canViewAllCustomerEmails: false,
+        canManageQuotes: true,
+        canVerifySiteSurveys: false,
+        canConfirmProjects: true,
+        canConsolidatePurchasing: false,
+        canManageTeam: false,
+      };
+    case "technician":
+      return {
+        canAccessInbox: true,
+        canViewAllCustomerEmails: false,
+        canManageQuotes: false,
+        canVerifySiteSurveys: true,
+        canConfirmProjects: false,
+        canConsolidatePurchasing: false,
+        canManageTeam: false,
+      };
+    case "purchasing":
+      return {
+        canAccessInbox: true,
+        canViewAllCustomerEmails: true,
+        canManageQuotes: false,
+        canVerifySiteSurveys: false,
+        canConfirmProjects: true,
+        canConsolidatePurchasing: true,
+        canManageTeam: false,
+      };
+    case "supplier_manager":
+      return {
+        canAccessInbox: true,
+        canViewAllCustomerEmails: false,
+        canManageQuotes: false,
+        canVerifySiteSurveys: false,
+        canConfirmProjects: false,
+        canConsolidatePurchasing: true,
+        canManageTeam: false,
+      };
+  }
 }
 
 const DATA_DIR = process.env.SPAARK_DATA_DIR || path.join(process.cwd(), "data");
@@ -407,6 +536,168 @@ function createSeedData(): SpaarkDatabase {
         summary: "Lyfelynk confirmed technician Andre Reid for site visit SPK-2026-1004 (LYF-SCH-4431).",
       },
     ],
+    teamMembers: [
+      {
+        id: "tm_admin_01",
+        globalUserId: "sb_usr_01J9M4K8ADMIN1",
+        fullName: "Andre Munsie",
+        email: "amunsie@spaarklights.com",
+        role: "admin",
+        status: "active",
+        emailVerified: true,
+        mailboxStatus: "active_orangehost",
+        mailboxQuotaMb: 1024,
+        permissions: getDefaultPermissionsForRole("admin"),
+        linkedApps: { spaark: true, lyfelynk: true, softbooks: true },
+        createdAt: "2026-12-01T09:00:00Z",
+        lastUpdatedAt: "2026-12-11T15:00:00Z",
+      },
+      {
+        id: "tm_sales_01",
+        globalUserId: "sb_usr_01J9M4K8STAFF1",
+        fullName: "Venece",
+        email: "venece@spaarklights.com",
+        role: "sales",
+        status: "active",
+        emailVerified: true,
+        mailboxStatus: "active_orangehost",
+        mailboxQuotaMb: 1024,
+        permissions: getDefaultPermissionsForRole("sales"),
+        linkedApps: { spaark: true, lyfelynk: true, softbooks: false },
+        createdAt: "2026-12-02T10:15:00Z",
+        lastUpdatedAt: "2026-12-11T15:00:00Z",
+      },
+      {
+        id: "tm_tech_01",
+        globalUserId: "sb_usr_01J9M4K8TECH01",
+        fullName: "Andre Reid",
+        email: "andre.reid@spaarklights.com",
+        role: "technician",
+        status: "active",
+        emailVerified: true,
+        mailboxStatus: "pending_orangehost_provision",
+        mailboxQuotaMb: 1024,
+        permissions: getDefaultPermissionsForRole("technician"),
+        linkedApps: { spaark: true, lyfelynk: true, softbooks: false },
+        createdAt: "2026-12-04T12:00:00Z",
+        lastUpdatedAt: "2026-12-11T15:00:00Z",
+      },
+      {
+        id: "tm_proc_01",
+        globalUserId: "sb_usr_01J9M4K8PROC01",
+        fullName: "Monische Clacken",
+        email: "monische@spaarklights.com",
+        role: "purchasing",
+        status: "active",
+        emailVerified: true,
+        mailboxStatus: "pending_orangehost_provision",
+        mailboxQuotaMb: 1024,
+        permissions: getDefaultPermissionsForRole("purchasing"),
+        linkedApps: { spaark: true, lyfelynk: true, softbooks: true },
+        createdAt: "2026-12-03T11:30:00Z",
+        lastUpdatedAt: "2026-12-11T15:00:00Z",
+      },
+    ],
+    emailThreads: [
+      {
+        id: "thr_01",
+        subject: "Two-family panel isolation & site visit confirmation",
+        customerName: "Marcia Campbell",
+        customerEmail: "marcia.campbell@example.com",
+        linkedQuoteRef: "SPK-2026-1001",
+        assignedMemberId: "tm_sales_01",
+        assignedMemberEmail: "venece@spaarklights.com",
+        status: "open",
+        updatedAt: "2026-12-11T14:25:00Z",
+        messages: [
+          {
+            id: "msg_01",
+            direction: "inbound",
+            fromName: "Marcia Campbell",
+            fromEmail: "marcia.campbell@example.com",
+            toEmail: "venece@spaarklights.com",
+            body: "Hi Venece, can we make sure the downstairs flat panel is kept on its own breaker when the 10 kW inverter is installed? Also confirming our 50% deposit cleared.",
+            sentAt: "2026-12-11T13:50:00Z",
+            deliveryStatus: "received",
+          },
+          {
+            id: "msg_02",
+            direction: "outbound",
+            fromName: "Venece",
+            fromEmail: "venece@spaarklights.com",
+            toEmail: "marcia.campbell@example.com",
+            body: "Hi Marcia, confirmed! Andre Reid verified both 100A sub-panels during the site visit and included dual ATS isolation in your final quote SPK-2026-1001. Your deposit is logged and materials are queued for purchasing.",
+            sentAt: "2026-12-11T14:25:00Z",
+            sentByMemberId: "tm_sales_01",
+            deliveryStatus: "sent_logged",
+          },
+        ],
+      },
+      {
+        id: "thr_02",
+        subject: "Portland roof shade check before Saturday site visit",
+        customerName: "Keisha Brown",
+        customerEmail: "keisha.brown@example.com",
+        linkedQuoteRef: "SPK-2026-1004",
+        assignedMemberId: "tm_tech_01",
+        assignedMemberEmail: "andre.reid@spaarklights.com",
+        status: "waiting_customer",
+        updatedAt: "2026-12-11T11:40:00Z",
+        messages: [
+          {
+            id: "msg_03",
+            direction: "inbound",
+            fromName: "Keisha Brown",
+            fromEmail: "keisha.brown@example.com",
+            toEmail: "amunsie@spaarklights.com",
+            body: "Hello SPAARK team, we have two tall breadfruit trees on the east side of our roof in Port Antonio. Will that affect the 12-panel layout?",
+            sentAt: "2026-12-11T11:40:00Z",
+            deliveryStatus: "received",
+          },
+        ],
+      },
+      {
+        id: "thr_03",
+        subject: "Corporate PO #BMD-2026-091 & delivery timeline",
+        customerName: "Blue Mountain Dental Clinic",
+        customerEmail: "ops@bmdental.example.com",
+        linkedQuoteRef: "SPK-2026-1002",
+        assignedMemberId: "tm_proc_01",
+        assignedMemberEmail: "monische@spaarklights.com",
+        status: "open",
+        updatedAt: "2026-12-10T16:15:00Z",
+        messages: [
+          {
+            id: "msg_04",
+            direction: "inbound",
+            fromName: "Blue Mountain Dental Clinic",
+            fromEmail: "ops@bmdental.example.com",
+            toEmail: "monische@spaarklights.com",
+            body: "Please let us know once the 16 panels and 3 battery modules are allocated from the consolidated supplier order so we can schedule clinic downtime.",
+            sentAt: "2026-12-10T16:15:00Z",
+            deliveryStatus: "received",
+          },
+        ],
+      },
+    ],
+    auditLog: [
+      {
+        id: "aud_01",
+        timestamp: "2026-12-11T15:00:00Z",
+        actorEmail: "amunsie@spaarklights.com",
+        action: "mailbox.verified",
+        target: "venece@spaarklights.com",
+        detail: "Verified active OrangeHost mailbox and linked to SPAARK sales inbox.",
+      },
+      {
+        id: "aud_02",
+        timestamp: "2026-12-11T14:25:00Z",
+        actorEmail: "venece@spaarklights.com",
+        action: "inbox.reply_sent",
+        target: "SPK-2026-1001",
+        detail: "Replied to marcia.campbell@example.com on thread thr_01.",
+      },
+    ],
   };
 }
 
@@ -421,7 +712,26 @@ function ensureStore(): SpaarkDatabase {
   }
   try {
     const raw = fs.readFileSync(/*turbopackIgnore: true*/ STORE_PATH, "utf8");
-    return JSON.parse(raw) as SpaarkDatabase;
+    const parsed = JSON.parse(raw) as Partial<SpaarkDatabase>;
+    const seed = createSeedData();
+    let migrated = false;
+    if (!Array.isArray(parsed.teamMembers)) {
+      parsed.teamMembers = seed.teamMembers;
+      migrated = true;
+    }
+    if (!Array.isArray(parsed.emailThreads)) {
+      parsed.emailThreads = seed.emailThreads;
+      migrated = true;
+    }
+    if (!Array.isArray(parsed.auditLog)) {
+      parsed.auditLog = seed.auditLog;
+      migrated = true;
+    }
+    const hydrated = parsed as SpaarkDatabase;
+    if (migrated) {
+      fs.writeFileSync(/*turbopackIgnore: true*/ STORE_PATH, JSON.stringify(hydrated, null, 2), "utf8");
+    }
+    return hydrated;
   } catch {
     const seed = createSeedData();
     fs.writeFileSync(/*turbopackIgnore: true*/ STORE_PATH, JSON.stringify(seed, null, 2), "utf8");

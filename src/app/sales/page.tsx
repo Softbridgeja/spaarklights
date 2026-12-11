@@ -127,7 +127,7 @@ export default function SalesWorkspacePage() {
         </div>
 
         {feedback && (
-          <div className="mt-6 rounded-2xl border border-[#8db09d] bg-[#ecf4e8] px-4 py-3 text-sm font-semibold text-[#173f3b]">
+          <div className="mt-6 rounded-2xl border border-[#9bb9e8] bg-[#edf4ff] px-4 py-3 text-sm font-semibold text-[#174b9b]">
             {feedback}
           </div>
         )}
@@ -152,10 +152,10 @@ export default function SalesWorkspacePage() {
                   <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-start">
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono text-xs font-bold text-[#35625d]">
+                        <span className="font-mono text-xs font-bold text-[#1e63d6]">
                           {quote.referenceCode}
                         </span>
-                        <span className="rounded-full bg-[#e8efda] px-3 py-0.5 text-xs font-bold text-[#173f3b]">
+                        <span className="rounded-full bg-[#e7f0ff] px-3 py-0.5 text-xs font-bold text-[#174b9b]">
                           {STATUS_LABELS[quote.status]}
                         </span>
                         <span className="rounded-full border border-[var(--border)] px-2.5 py-0.5 text-xs text-[var(--text-muted)]">
@@ -171,7 +171,7 @@ export default function SalesWorkspacePage() {
                         {quote.selectedPackage.inverterKw} kW / {quote.selectedPackage.batteryKwh} kWh)
                       </p>
                       {quote.siteSurvey.scheduledDate && (
-                        <p className="mt-2 text-xs text-[#35625d]">
+                        <p className="mt-2 text-xs text-[#1e63d6]">
                           Site visit: {quote.siteSurvey.scheduledDate} ({quote.siteSurvey.scheduledWindow}) •
                           Lyfelynk Ref: <span className="font-mono font-bold">{quote.siteSurvey.lyfelynkBookingRef}</span>
                         </p>
@@ -257,7 +257,7 @@ export default function SalesWorkspacePage() {
                     )}
 
                     {quote.status === "confirmed" && (
-                      <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-[#173f3b]">
+                      <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-[#174b9b]">
                         <CheckCircle2 size={16} />
                         <span>
                           Confirmed via{" "}
