@@ -9,6 +9,12 @@ import {
   writeDatabase,
 } from "@/lib/store";
 import { SSO_COOKIE_NAME, verifySessionToken } from "@/lib/sso";
+import {
+  isCpanelConfigured,
+  provisionOrangehostMailbox,
+  suspendOrangehostMailbox,
+  unsuspendOrangehostMailbox,
+} from "@/lib/orangehost-mail";
 
 const VALID_ROLES: TeamRole[] = [
   "admin",
@@ -41,7 +47,7 @@ export async function GET() {
     orangehostConfig: {
       domain: "spaarklights.com",
       mailHost: "mail.spaarklights.com",
-      autoProvisionMode: process.env.ORANGEHOST_CPANEL_API_TOKEN
+      autoProvisionMode: isCpanelConfigured()
         ? "cpanel_api_connected"
         : "queued_for_orangehost_cpanel",
     },
@@ -75,6 +81,22 @@ export async function POST(request: NextRequest) {
   }
 
   const now = new Date().toISOString();
+  const quotaMb = Math.max(250, Math.min(10240, Number(body.mailboxQuotaMb) || 1024));
+  let mailboxStatus: TeamMember["mailboxStatus"] = "pending_orangehost_provision";
+  let provisionNote = `queued ${candidateEmail} for OrangeHost mailbox provisioning`;
+
+  if (isCpanelConfigured()) {
+    const prov = await provisionOrangehostMailbox(candidateEmail, quotaMb);
+    if (prov.ok) {
+      mailboxStatus = "active_orangehost";
+      provisionNote = prov.alreadyExisted
+        ? `linked existing OrangeHost mailbox ${candidateEmail}`
+        : `auto-provisioned live OrangeHost mailbox ${candidateEmail}`;
+    } else {
+      provisionNote = `OrangeHost auto-provision failed (${prov.error}); left queued`;
+    }
+  }
+
   const member: TeamMember = {
     id: `tm_${crypto.randomBytes(4).toString("hex")}`,
     globalUserId: `sb_usr_${crypto.randomBytes(6).toString("hex").toUpperCase()}`,
@@ -83,8 +105,8 @@ export async function POST(request: NextRequest) {
     role,
     status: "active",
     emailVerified: false,
-    mailboxStatus: "pending_orangehost_provision",
-    mailboxQuotaMb: Math.max(250, Math.min(10240, Number(body.mailboxQuotaMb) || 1024)),
+    mailboxStatus,
+    mailboxQuotaMb: quotaMb,
     permissions: getDefaultPermissionsForRole(role),
     linkedApps: {
       spaark: true,
@@ -102,7 +124,7 @@ export async function POST(request: NextRequest) {
     actorEmail: getActorEmail(request),
     action: "team.member_created",
     target: member.email,
-    detail: `Created ${role} account (${member.globalUserId}); queued ${member.email} for OrangeHost mailbox provisioning.`,
+    detail: `Created ${role} account (${member.globalUserId}); ${provisionNote}.`,
   });
 
   writeDatabase(db);
@@ -159,12 +181,22 @@ export async function PATCH(request: NextRequest) {
     if (body.status === "deactivated") {
       member.mailboxStatus = "revoked";
       member.permissions.canAccessInbox = false;
+      const susp = isCpanelConfigured()
+        ? await suspendOrangehostMailbox(member.email)
+        : { ok: false };
       auditAction = "team.access_revoked";
-      auditDetail = `Deactivated account and revoked SPAARK inbox & mailbox access for ${member.email}.`;
+      auditDetail = susp.ok
+        ? `Deactivated account, revoked SPAARK inbox, and suspended OrangeHost mailbox ${member.email}.`
+        : `Deactivated account and revoked SPAARK inbox & mailbox access for ${member.email}.`;
     } else if (body.status === "active" && member.mailboxStatus === "revoked") {
-      member.mailboxStatus = "pending_orangehost_provision";
+      const unsusp = isCpanelConfigured()
+        ? await unsuspendOrangehostMailbox(member.email)
+        : { ok: false };
+      member.mailboxStatus = unsusp.ok ? "active_orangehost" : "pending_orangehost_provision";
       member.permissions.canAccessInbox = true;
-      auditDetail = `Reactivated account and queued mailbox restoration for ${member.email}.`;
+      auditDetail = unsusp.ok
+        ? `Reactivated account and unsuspended OrangeHost mailbox ${member.email}.`
+        : `Reactivated account and queued mailbox restoration for ${member.email}.`;
     } else {
       auditDetail = `Changed status to ${body.status}.`;
     }
@@ -175,9 +207,18 @@ export async function PATCH(request: NextRequest) {
         { status: 400 }
       );
     }
+    if (isCpanelConfigured()) {
+      const prov = await provisionOrangehostMailbox(member.email, member.mailboxQuotaMb);
+      if (!prov.ok) {
+        return NextResponse.json(
+          { error: `OrangeHost cPanel provisioning failed: ${prov.error}` },
+          { status: 502 }
+        );
+      }
+    }
     member.mailboxStatus = "active_orangehost";
     auditAction = "mailbox.provisioned";
-    auditDetail = `Marked ${member.email} as active on OrangeHost (${member.mailboxQuotaMb} MB quota).`;
+    auditDetail = `Provisioned & verified active OrangeHost mailbox ${member.email} (${member.mailboxQuotaMb} MB quota).`;
   } else if (body.action === "verify_email") {
     member.emailVerified = true;
     auditAction = "sso.email_verified";

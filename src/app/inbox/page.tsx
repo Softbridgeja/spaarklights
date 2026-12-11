@@ -7,6 +7,7 @@ import {
   Inbox,
   Mail,
   Plus,
+  RefreshCw,
   Send,
   StickyNote,
   UserCheck,
@@ -26,6 +27,8 @@ export default function StaffInboxPage() {
   const [mailboxes, setMailboxes] = useState<TeamMember[]>([]);
   const [quotes, setQuotes] = useState<QuoteSummary[]>([]);
   const [smtpConnected, setSmtpConnected] = useState(false);
+  const [relayMailbox, setRelayMailbox] = useState<string | null>(null);
+  const [syncing, setSyncing] = useState(false);
 
   const [selectedMailbox, setSelectedMailbox] = useState<string>("all");
   const [selectedThreadId, setSelectedThreadId] = useState<string | null>(null);
@@ -53,6 +56,7 @@ export default function StaffInboxPage() {
     setMailboxes(boxes);
     setQuotes(data.quotes || []);
     setSmtpConnected(Boolean(data.smtpConnected));
+    setRelayMailbox(data.relayMailbox || null);
     if (!senderMemberId && boxes.length > 0) {
       setSenderMemberId(boxes[0].id);
     }
@@ -78,6 +82,7 @@ export default function StaffInboxPage() {
         setMailboxes(boxes);
         setQuotes(data.quotes || []);
         setSmtpConnected(Boolean(data.smtpConnected));
+    setRelayMailbox(data.relayMailbox || null);
         setSenderMemberId((prev) => prev || boxes[0]?.id || "");
         setSelectedThreadId((prev) =>
           prev && list.some((t) => t.id === prev) ? prev : list[0]?.id || null
@@ -91,6 +96,34 @@ export default function StaffInboxPage() {
   }, [selectedMailbox]);
 
   const activeThread = threads.find((t) => t.id === selectedThreadId) || null;
+
+  async function handleSyncInbox() {
+    setSyncing(true);
+    setBanner(null);
+    try {
+      const query = new URLSearchParams({ sync: "1" });
+      if (selectedMailbox !== "all") query.set("mailbox", selectedMailbox);
+      const res = await fetch(`/api/inbox?${query.toString()}`);
+      const data = await res.json();
+      setThreads(data.threads || []);
+      setMailboxes(data.mailboxes || []);
+      setQuotes(data.quotes || []);
+      setSmtpConnected(Boolean(data.smtpConnected));
+      setRelayMailbox(data.relayMailbox || null);
+      if (data.syncSummary?.error) {
+        setBanner(`IMAP sync warning: ${data.syncSummary.error}`);
+      } else {
+        const count = data.syncSummary?.syncedCount ?? 0;
+        setBanner(
+          count > 0
+            ? `Synced ${count} new customer email(s) from OrangeHost.`
+            : "OrangeHost inbox is up to date (0 new messages)."
+        );
+      }
+    } finally {
+      setSyncing(false);
+    }
+  }
 
   async function handleSendReply(e: React.FormEvent) {
     e.preventDefault();
@@ -115,7 +148,11 @@ export default function StaffInboxPage() {
         setBanner(
           isInternalNote
             ? "Internal team note added to conversation."
-            : "Reply logged in customer thread."
+            : data.smtpError
+              ? `Reply saved in SPAARK, but SMTP reported: ${data.smtpError}`
+              : smtpConnected
+                ? "Reply sent live via OrangeHost SMTP and saved to thread."
+                : "Reply logged in customer thread."
         );
         await refresh(activeThread.id);
       } else {
@@ -207,6 +244,17 @@ export default function StaffInboxPage() {
                 </option>
               ))}
             </select>
+            {smtpConnected && (
+              <button
+                type="button"
+                disabled={syncing}
+                onClick={handleSyncInbox}
+                className="button-secondary !min-h-10 !px-4 text-sm"
+              >
+                <RefreshCw size={15} className={syncing ? "animate-spin" : ""} />{" "}
+                {syncing ? "Syncing..." : "Sync OrangeHost"}
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setComposeOpen((v) => !v)}
@@ -217,13 +265,19 @@ export default function StaffInboxPage() {
           </div>
         </div>
 
-        <div className="mt-5 flex flex-wrap items-center gap-3 rounded-2xl border border-[#f0d28b] bg-[#fff8e6] px-4 py-3 text-xs text-[#6a4808]">
+        <div
+          className={`mt-5 flex flex-wrap items-center gap-3 rounded-2xl border px-4 py-3 text-xs ${
+            smtpConnected
+              ? "border-[#9bb9e8] bg-[#edf4ff] text-[#174b9b]"
+              : "border-[#f0d28b] bg-[#fff8e6] text-[#6a4808]"
+          }`}
+        >
           <Mail size={16} className="shrink-0" />
           <span>
             <strong>OrangeHost SMTP/IMAP relay:</strong>{" "}
             {smtpConnected
-              ? "Connected to mail.spaarklights.com."
-              : "Conversations, assignments, and quote linking are live in SPAARK. Add OrangeHost SMTP/IMAP credentials (`SPAARK_SMTP_HOST`, `SPAARK_SMTP_USER`, `SPAARK_SMTP_PASS`) to send/receive live external mail."}
+              ? `Live on mail.spaarklights.com via ${relayMailbox || "inbox@spaarklights.com"} — outbound replies deliver directly and incoming mail syncs via IMAP.`
+              : "Conversations, assignments, and quote linking are live in SPAARK. Add OrangeHost SMTP/IMAP credentials to send/receive live external mail."}
           </span>
         </div>
 
