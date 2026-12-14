@@ -332,7 +332,7 @@ export function QuoteBuilder({
 
                 <div>
                   <label className="text-xs font-bold uppercase tracking-wider text-[#174b9b]">
-                    Upload JPS Electricity Bill (PDF, JPG, PNG)
+                    Option 1: Upload JPS Electricity Bill (optional — PDF, JPG, PNG)
                   </label>
                   <label className="mt-1.5 flex cursor-pointer items-center justify-between gap-3 rounded-xl border-2 border-dashed border-[#1e63d6] bg-white px-4 py-4 text-sm font-semibold text-[#174b9b] transition hover:bg-[#edf4ff]">
                     <span className="flex items-center gap-3">
@@ -372,7 +372,11 @@ export function QuoteBuilder({
                   )}
                 </div>
 
-                <div className="grid gap-4 sm:grid-cols-2">
+                <div className="border-t border-[#c7daf6] pt-4">
+                  <p className="mb-3 text-xs font-bold uppercase tracking-wider text-[#174b9b]">
+                    Option 2: Or Enter Your Bill Details Manually
+                  </p>
+                  <div className="grid gap-4 sm:grid-cols-2">
                   <div>
                     <label className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
                       Monthly Electricity Bill (JMD)
@@ -387,6 +391,7 @@ export function QuoteBuilder({
                         setBill((prev) => ({
                           ...prev,
                           monthlyBillJmd: Number(e.target.value) || 0,
+                          monthlyKwh: 0,
                         }))
                       }
                     />
@@ -446,6 +451,7 @@ export function QuoteBuilder({
                       }
                     />
                   </div>
+                </div>
                 </div>
 
                 <div>
