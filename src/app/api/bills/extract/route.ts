@@ -22,15 +22,15 @@ function extractBillFields(text: string) {
   const normalized = text.replace(/\r/g, "\n").replace(/[ \t]+/g, " ");
 
   const monthlyKwh = firstNumber(normalized, [
-    /(?:total\s+)?(?:energy\s+)?(?:usage|consumption|units?\s+used)[^\d]{0,35}([\d,]+(?:\.\d+)?)\s*kwh/i,
+    /(?:total\s+)?(?:billed\s+)?(?:energy\s+)?(?:usage|consumption|units?\s+used|kwh\s+used|total\s+kwh)[^\d]{0,35}([\d,]+(?:\.\d+)?)\s*(?:kwh)?/i,
     /([\d,]+(?:\.\d+)?)\s*kwh\b/i,
   ]);
   const monthlyBillJmd = firstNumber(normalized, [
-    /(?:total\s+amount\s+due|amount\s+due|current\s+charges|total\s+due)[^\d]{0,30}(?:j\$|jmd|\$)?\s*([\d,]+(?:\.\d{1,2})?)/i,
+    /(?:total\s+amount\s+due|amount\s+due|amount\s+payable|total\s+current\s+charges|current\s+charges|current\s+bill|total\s+due)[^\d]{0,35}(?:j\$|jmd|\$)?\s*([\d,]+(?:\.\d{1,2})?)/i,
     /(?:j\$|jmd)\s*([\d,]+(?:\.\d{1,2})?)/i,
   ]);
   let billingDays = firstNumber(normalized, [
-    /(?:billing\s+(?:period|cycle)|number\s+of\s+days)[^\d]{0,20}(\d{2})\s*(?:days?)?/i,
+    /(?:billing\s+(?:period|cycle)|days\s+billed|no\.?\s*of\s*days|number\s+of\s+days)[^\d]{0,25}(\d{2})\s*(?:days?)?/i,
     /(\d{2})\s*days?\b/i,
   ]);
   if (billingDays && (billingDays < 15 || billingDays > 65)) billingDays = undefined;

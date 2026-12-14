@@ -323,11 +323,53 @@ export function QuoteBuilder({
               <div className="mt-6 space-y-5 rounded-2xl border border-[#9bb9e8] bg-[#f4f8ff] p-5">
                 <div>
                   <h3 className="text-base font-bold text-[var(--text)]">
-                    Size directly from your electricity bill
+                    Size directly from your JPS electricity bill
                   </h3>
                   <p className="mt-1 text-xs leading-5 text-[var(--text-muted)]">
-                    Enter your recent monthly electricity bill in JMD (or exact kWh from your JPS statement). SPAARK derives your daily energy usage and recommends Starter, Future-Ready, and Full solar systems with estimated savings and payback.
+                    Upload your JPS bill (PDF or photo) to auto-fill your usage, or type the numbers below. SPAARK immediately compares Starter, Future-Ready, and Full solar systems for your bill.
                   </p>
+                </div>
+
+                <div>
+                  <label className="text-xs font-bold uppercase tracking-wider text-[#174b9b]">
+                    Upload JPS Electricity Bill (PDF, JPG, PNG)
+                  </label>
+                  <label className="mt-1.5 flex cursor-pointer items-center justify-between gap-3 rounded-xl border-2 border-dashed border-[#1e63d6] bg-white px-4 py-4 text-sm font-semibold text-[#174b9b] transition hover:bg-[#edf4ff]">
+                    <span className="flex items-center gap-3">
+                      <Upload size={18} className="shrink-0 text-[#1e63d6]" />
+                      <span>
+                        {extractingBill
+                          ? "Reading JPS bill and extracting usage…"
+                          : bill.billFileName
+                          ? `Bill loaded: ${bill.billFileName} (click to upload another)`
+                          : "Click to upload & auto-read your JPS electricity bill"}
+                      </span>
+                    </span>
+                    <span className="rounded-full bg-[#e7f0ff] px-3 py-1 text-xs font-bold text-[#174b9b]">
+                      {extractingBill ? "Reading…" : "Choose file"}
+                    </span>
+                    <input
+                      type="file"
+                      accept=".pdf,image/*"
+                      className="hidden"
+                      disabled={extractingBill}
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = "";
+                        if (file) void extractElectricityBill(file);
+                      }}
+                    />
+                  </label>
+                  {billExtractionMessage && (
+                    <p className="mt-2 rounded-lg bg-[#e7f0ff] px-3 py-2 text-xs font-semibold text-[#174b9b]">
+                      {billExtractionMessage}
+                    </p>
+                  )}
+                  {billExtractionError && (
+                    <p className="mt-2 rounded-lg bg-red-50 px-3 py-2 text-xs font-semibold text-red-700">
+                      {billExtractionError}
+                    </p>
+                  )}
                 </div>
 
                 <div className="grid gap-4 sm:grid-cols-2">
@@ -429,42 +471,6 @@ export function QuoteBuilder({
                   />
                 </div>
 
-                <div>
-                  <label className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                    Attach Electricity Bill PDF / Photo (optional for technician verification)
-                  </label>
-                  <label className="mt-1 flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-[#9bb9e8] bg-white px-4 py-3 text-xs font-semibold text-[#174b9b]">
-                    <Upload size={16} className="shrink-0 text-[#1e63d6]" />
-                    <span>
-                      {extractingBill
-                        ? "Reading bill and extracting usage…"
-                        : bill.billFileName
-                        ? `Attached: ${bill.billFileName}`
-                        : "Upload and read your JPS / utility bill (PDF, JPG, PNG)"}
-                    </span>
-                    <input
-                      type="file"
-                      accept=".pdf,image/*"
-                      className="hidden"
-                      disabled={extractingBill}
-                      onChange={(e) => {
-                        const file = e.target.files?.[0];
-                        if (file) void extractElectricityBill(file);
-                      }}
-                    />
-                  </label>
-                  {billExtractionMessage && (
-                    <p className="mt-2 text-xs font-semibold text-[#174b9b]">
-                      {billExtractionMessage}
-                    </p>
-                  )}
-                  {billExtractionError && (
-                    <p className="mt-2 text-xs font-semibold text-red-700">
-                      {billExtractionError}
-                    </p>
-                  )}
-                </div>
-
                 <div className="grid gap-3 rounded-xl border border-[var(--border)] bg-white p-4 sm:grid-cols-3">
                   <div>
                     <p className="text-[11px] font-bold uppercase text-[var(--text-muted)]">
@@ -484,14 +490,88 @@ export function QuoteBuilder({
                   </div>
                   <div>
                     <p className="text-[11px] font-bold uppercase text-[var(--text-muted)]">
-                      Recommended System
+                      With +{bill.futureGrowthPct ?? 20}% Expansion
                     </p>
-                    <p className="mt-1 font-mono text-sm font-bold text-[var(--text)]">
-                      {sizing.packages[1].inverterKw} kW / {sizing.packages[1].panelCount} panels
+                    <p className="mt-1 font-mono text-lg font-bold text-[var(--text)]">
+                      {sizing.futureDailyKwh} kWh/day
                     </p>
-                    <p className="text-[11px] text-[var(--text-muted)]">
-                      Est. payback ~{sizing.packages[1].estimatedPaybackYears} yrs
-                    </p>
+                  </div>
+                </div>
+
+                <div className="space-y-3 pt-1">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h4 className="text-sm font-bold text-[var(--text)]">
+                        Recommended Solar Systems for Your Bill
+                      </h4>
+                      <p className="text-xs text-[var(--text-muted)]">
+                        Select a system below to compare options—final sizing is confirmed during your site visit.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setStep(4)}
+                      className="text-xs font-bold text-[#1e63d6] underline hover:text-[#174b9b]"
+                    >
+                      Jump to full comparison &amp; book visit →
+                    </button>
+                  </div>
+
+                  <div className="grid gap-3 md:grid-cols-3">
+                    {sizing.packages.map((pkg, idx) => {
+                      const chosen = pkg.tier === selectedTier;
+                      return (
+                        <button
+                          key={pkg.tier}
+                          type="button"
+                          onClick={() => {
+                            setSelectedTier(pkg.tier);
+                            setCapacitySlider(idx + 1);
+                          }}
+                          className={`rounded-xl border p-4 text-left transition ${
+                            chosen
+                              ? "border-2 border-[var(--primary-action)] bg-white shadow-sm ring-2 ring-[#1e63d6]/15"
+                              : "border-[var(--border)] bg-white hover:border-[#9bb9e8]"
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span
+                              className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+                                pkg.recommended
+                                  ? "bg-[#fff0c7] text-[#75500a]"
+                                  : "bg-[#edf4ff] text-[#174b9b]"
+                              }`}
+                            >
+                              {pkg.recommended ? "Recommended" : `~${pkg.coveragePct}% Bill Offset`}
+                            </span>
+                            {chosen && (
+                              <CheckCircle2 size={16} className="shrink-0 text-[var(--primary-action)]" />
+                            )}
+                          </div>
+                          <p className="mt-2 text-sm font-bold text-[var(--text)]">{pkg.label}</p>
+                          <p className="mt-1 font-mono text-lg font-bold text-[#10213a]">
+                            {formatJmd(pkg.totalJmd)}
+                          </p>
+                          <div className="mt-2.5 space-y-1 border-t border-[var(--border)] pt-2.5 text-xs text-[var(--text-muted)]">
+                            <p>
+                              <strong className="text-[var(--text)]">{pkg.inverterKw} kW</strong> inverter ·{" "}
+                              <strong className="text-[var(--text)]">{pkg.batteryKwh} kWh</strong> battery
+                            </p>
+                            <p>
+                              <strong className="text-[var(--text)]">{pkg.solarKw} kW</strong> solar ({pkg.panelCount} panels)
+                            </p>
+                            <p>
+                              Backup: <strong className="text-[var(--text)]">~{pkg.estimatedBackupHours} hrs</strong> · Offset:{" "}
+                              <strong className="text-[var(--text)]">{pkg.coveragePct}%</strong>
+                            </p>
+                            <p className="pt-1 font-semibold text-[#174b9b]">
+                              Saves ~{formatJmd(pkg.monthlySavingsJmd)}/mo
+                              {pkg.estimatedPaybackYears ? ` · ~${pkg.estimatedPaybackYears} yr payback` : ""}
+                            </p>
+                          </div>
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
               </div>
